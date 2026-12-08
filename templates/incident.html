@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Incident #{{ incident.id }} — {{ incident.title }}</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<main>
+<h1>Incident #{{ incident.id }} <small>{{ playbook.title }}</small></h1>
+<p><a href="{{ url_for('index') }}">← Back to all incidents</a> · <a href="{{ url_for('report', incident_id=incident.id) }}">Download report (.md)</a></p>
+
+<div class="card">
+  <p><strong>Title:</strong> {{ incident.title }}</p>
+  <p><strong>Status:</strong> {{ incident.status }} · <strong>Started:</strong> {{ incident.created_at }}</p>
+  <form action="{{ url_for('status', incident_id=incident.id) }}" method="post">
+    <div class="row">
+      <select name="status" style="width:auto">
+        {% for s in ['open','contained','resolved'] %}
+        <option value="{{ s }}" {% if incident.status==s %}selected{% endif %}>{{ s }}</option>
+        {% endfor %}
+      </select>
+      <button type="submit">Update status</button>
+    </div>
+  </form>
+</div>
+
+<div class="card">
+  <h2>Checklist ({{ incident.steps|selectattr('done')|list|length }}/{{ incident.steps|length }} done)</h2>
+  <table>
+    <tr><th>Done</th><th>Step</th><th>Assigned to</th><th>Action</th></tr>
+    {% for s in incident.steps %}
+    <tr>
+      <td>{% if s.done %}✅{% else %}⬜{% endif %}</td>
+      <td><strong>{{ s.title }}</strong><br><span class="sub">{{ s.detail }}</span>
+          {% if s.done_at %}<br><span class="sub">done {{ s.done_at }}</span>{% endif %}</td>
+      <td>{{ s.assignee }}</td>
+      <td>
+        <form action="{{ url_for('tick', incident_id=incident.id, step_id=s.step_id) }}" method="post" style="display:inline">
+          <button type="submit">{% if s.done %}Reopen{% else %}Mark done{% endif %}</button>
+        </form>
+      </td>
+    </tr>
+    {% endfor %}
+  </table>
+  <h3>Assign a step</h3>
+  <form action="{{ url_for('assign', incident_id=incident.id) }}" method="post">
+    <div class="row">
+      <select name="step_id" style="width:auto">
+        {% for s in incident.steps %}
+        <option value="{{ s.step_id }}">{{ s.title }}</option>
+        {% endfor %}
+      </select>
+      <input type="text" name="person" placeholder="Person's name" style="width:auto" required>
+      <button type="submit">Assign</button>
+    </div>
+  </form>
+</div>
+
+<div class="card">
+  <h2>Add a note</h2>
+  <form action="{{ url_for('note', incident_id=incident.id) }}" method="post">
+    <textarea name="text" rows="3" placeholder="What happened? What did you do? Who did you call?"></textarea>
+    <button type="submit">Add note</button>
+  </form>
+</div>
+
+<div class="card">
+  <h2>Timeline</h2>
+  {% if incident.log %}
+  <table>
+    <tr><th>Time</th><th>Type</th><th>Who</th><th>Action</th></tr>
+    {% for e in incident.log %}
+    <tr><td>{{ e.ts }}</td><td>{{ e.kind }}</td><td>{{ e.actor }}</td><td>{{ e.action }}</td></tr>
+    {% endfor %}
+  </table>
+  {% else %}
+  <p class="sub">No actions logged yet.</p>
+  {% endif %}
+</div>
+
+<div class="signature">
+  <img src="{{ url_for('static', filename='signature.svg') }}" alt="Signature — KADIM Mohamed">
+  <p>BY: KADIM Mohamed</p>
+</div>
+</main>
+</body>
+</html>
